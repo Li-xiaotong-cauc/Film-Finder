@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>添加电影 - 管理员功能</title>
+    <style>
+        .form-container {
+            width: 500px;
+            margin: 50px auto;
+            padding: 20px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        textarea {
+            height: 120px;
+            resize: vertical;
+        }
+        .btn-submit {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            width: 100%;
+            transition: background 0.3s;
+        }
+        .btn-submit:hover {
+            background-color: #45a049;
+        }
+        .error {
+            color: #ff4444;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #ffeaea;
+            border-radius: 4px;
+            border: 1px solid #ffcccc;
+        }
+        .success {
+            color: #00C851;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #e8f5e8;
+            border-radius: 4px;
+            border: 1px solid #c8e6c9;
+        }
+        .back-link {
+            display: block;
+            margin-top: 20px;
+            color: #2196F3;
+            text-decoration: none;
+            text-align: center;
+            padding: 10px;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .help-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .cover-preview {
+            margin-top: 10px;
+            text-align: center;
+        }
+        .cover-preview img {
+            max-width: 200px;
+            max-height: 300px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h2 style="text-align: center; margin-bottom: 30px; color: #333;">添加新电影</h2>
+
+        <!-- 错误/成功提示 -->
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+        {% if success %}
+            <div class="success">{{ success }}</div>
+        {% endif %}
+
+        <!-- 添加电影表单 -->
+        <form action="{{ url_for('add_movie') }}" method="post" id="movieForm">
+            <div class="form-group">
+                <label for="title">电影标题 <span style="color:red">*</span></label>
+                <input type="text" id="title" name="title" required placeholder="例如：盗梦空间">
+            </div>
+
+            <div class="form-group">
+                <label for="cover">封面图片URL</label>
+                <input type="text" id="cover" name="cover" placeholder="例如：https://example.com/inception.jpg" onchange="previewCover()">
+                <div class="help-text">
+                    支持网络图片URL或本地图片路径。如：https://example.com/image.jpg 或 /static/covers/movie.jpg
+                </div>
+                <div class="cover-preview" id="coverPreview"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="genre">电影类型</label>
+                <input type="text" id="genre" name="genre" placeholder="例如：科幻,悬疑,动作">
+                <div class="help-text">多个类型用逗号分隔</div>
+            </div>
+
+            <div class="form-group">
+                <label for="year">上映年份</label>
+                <input type="number" id="year" name="year" placeholder="例如：2024" min="1900" max="2030">
+            </div>
+
+            <div class="form-group">
+                <label for="description">电影描述</label>
+                <textarea id="description" name="description" placeholder="请输入电影的剧情简介..."></textarea>
+            </div>
+            <button type="submit" class="btn-submit">添加电影</button>
+            <a href="{{ url_for('index') }}" class="back-link">返回首页</a>
+        </form>
+    </div>
+
+    <script>
+        function previewCover() {
+            const coverUrl = document.getElementById('cover').value;
+            const preview = document.getElementById('coverPreview');
+
+            if (coverUrl) {
+                preview.innerHTML = `<img src="${coverUrl}" alt="封面预览" onerror="this.style.display='none'">`;
+            } else {
+                preview.innerHTML = '';
+            }
+        }
+
+        // 表单提交验证
+        document.getElementById('movieForm').addEventListener('submit', function(e) {
+            const title = document.getElementById('title').value.trim();
+            if (!title) {
+                e.preventDefault();
+                alert('请输入电影标题！');
+                return;
+            }
+        });
+    </script>
+</body>
+</html>

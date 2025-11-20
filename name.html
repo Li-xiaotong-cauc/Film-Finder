@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电影批量添加工具</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+        
+        .form-section {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .preview-section {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        h2 {
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.9);
+            font-size: 1rem;
+        }
+        
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 25px;
+            background: #e50914;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+        
+        .btn:hover {
+            background: #ff0a16;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .movie-list {
+            max-height: 500px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        .movie-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            gap: 15px;
+            transition: all 0.3s ease;
+        }
+        
+        .movie-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-3px);
+        }
+        
+        .movie-poster {
+            width: 80px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+        
+        .movie-info {
+            flex: 1;
+        }
+        
+        .movie-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .movie-meta {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 8px;
+        }
+        
+        .movie-description {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            line-height: 1.4;
+        }
+        
+        .counter {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 1.1rem;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background: #28a745;
+            color: white;
+            border-radius: 5px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transform: translateX(150%);
+            transition: transform 0.3s ease;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .batch-section {
+            margin-top: 30px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>电影批量添加工具</h1>
+            <p class="subtitle">一次性添加多部电影到您的数据库</p>
+        </header>
+        
+        <div class="content">
+            <div class="form-section">
+                <h2>添加电影信息</h2>
+                
+                <div class="form-group">
+                    <label for="movieTitle">电影标题 *</label>
+                    <input type="text" id="movieTitle" placeholder="例如：盗梦空间">
+                </div>
+                
+                <div class="form-group">
+                    <label for="movieGenres">电影类型（可选，逗号分隔）</label>
+                    <input type="text" id="movieGenres" placeholder="例如：科幻,悬疑,动作">
+                </div>
+                
+                <div class="form-group">
+                    <label for="movieDescription">电影描述（可选）</label>
+                    <textarea id="movieDescription" placeholder="请输入电影的剧情简介..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="movieYear">上映年份（可选）</label>
+                    <input type="number" id="movieYear" placeholder="例如：2024" min="1900" max="2030">
+                </div>
+                
+                <div class="form-group">
+                    <label for="imageSource">图片生成方式</label>
+                    <select id="imageSource">
+                        <option value="placeholder">使用占位图片</option>
+                        <option value="picsum">使用Picsum随机图片</option>
+                        <option value="custom">自定义图片URL</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" id="customImageGroup" style="display: none;">
+                    <label for="customImageUrl">自定义图片URL</label>
+                    <input type="text" id="customImageUrl" placeholder="例如：https://example.com/inception.jpg">
+                </div>
+                
+                <button class="btn" id="addMovieBtn">添加到列表</button>
+                <button class="btn btn-secondary" id="clearFormBtn">清空表单</button>
+                
+                <div class="counter">
+                    当前列表：<span id="movieCount">0</span> 部电影
+                </div>
+            </div>
+            
+            <div class="preview-section">
+                <h2>电影预览</h2>
+                
+                <div class="movie-list" id="movieList">
+                    <!-- 电影列表将在这里动态生成 -->
+                    <p style="text-align: center; padding: 20px;">暂无电影，请先添加</p>
+                </div>
+                
+                <button class="btn" id="batchAddBtn">批量添加电影</button>
+                <button class="btn btn-secondary" id="clearListBtn">清空列表</button>
+            </div>
+        </div>
+        
+        <div class="batch-section">
+            <h2>批量导入功能</h2>
+            <p>您可以使用以下JSON格式批量导入电影数据：</p>
+            <textarea id="batchJson" placeholder='[
+  {
+    "title": "电影标题",
+    "genres": "科幻,动作",
+    "description": "电影描述",
+    "year": "2024",
+    "imageUrl": "https://example.com/image.jpg"
+  }
+]' style="height: 150px; margin: 15px 0;"></textarea>
+            <button class="btn" id="importJsonBtn">导入JSON数据</button>
+            <button class="btn btn-secondary" id="exportJsonBtn">导出为JSON</button>
+        </div>
+    </div>
+    
+    <div class="notification" id="notification">
+        电影已成功添加到列表！
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const movieList = document.getElementById('movieList');
+            const movieCount = document.getElementById('movieCount');
+            const addMovieBtn = document.getElementById('addMovieBtn');
+            const clearFormBtn = document.getElementById('clearFormBtn');
+            const batchAddBtn = document.getElementById('batchAddBtn');
+            const clearListBtn = document.getElementById('clearListBtn');
+            const notification = document.getElementById('notification');
+            const imageSource = document.getElementById('imageSource');
+            const customImageGroup = document.getElementById('customImageGroup');
+            const importJsonBtn = document.getElementById('importJsonBtn');
+            const exportJsonBtn = document.getElementById('exportJsonBtn');
+            const batchJson = document.getElementById('batchJson');
+            
+            let movies = [];
+            
+            // 切换图片源选项
+            imageSource.addEventListener('change', function() {
+                if (this.value === 'custom') {
+                    customImageGroup.style.display = 'block';
+                } else {
+                    customImageGroup.style.display = 'none';
+                }
+            });
+            
+            // 添加电影到列表
+            addMovieBtn.addEventListener('click', function() {
+                const title = document.getElementById('movieTitle').value.trim();
+                const genres = document.getElementById('movieGenres').value.trim();
+                const description = document.getElementById('movieDescription').value.trim();
+                const year = document.getElementById('movieYear').value;
+                const imageSourceValue = imageSource.value;
+                const customImageUrl = document.getElementById('customImageUrl').value.trim();
+                
+                if (!title) {
+                    alert('请输入电影标题！');
+                    return;
+                }
+                
+                let imageUrl = '';
+                
+                // 根据选择的图片源生成图片URL
+                switch (imageSourceValue) {
+                    case 'placeholder':
+                        imageUrl = `https://via.placeholder.com/300x450/1a2a6c/ffffff?text=${encodeURIComponent(title)}`;
+                        break;
+                    case 'picsum':
+                        imageUrl = `https://picsum.photos/300/450?random=${Math.floor(Math.random() * 1000)}`;
+                        break;
+                    case 'custom':
+                        imageUrl = customImageUrl || `https://via.placeholder.com/300x450/1a2a6c/ffffff?text=${encodeURIComponent(title)}`;
+                        break;
+                }
+                
+                const movie = {
+                    id: Date.now(),
+                    title,
+                    genres: genres ? genres.split(',').map(g => g.trim()) : [],
+                    description,
+                    year: year || '未知',
+                    imageUrl
+                };
+                
+                movies.push(movie);
+                updateMovieList();
+                showNotification();
+                clearFormBtn.click();
+            });
+            
+            // 清空表单
+            clearFormBtn.addEventListener('click', function() {
+                document.getElementById('movieTitle').value = '';
+                document.getElementById('movieGenres').value = '';
+                document.getElementById('movieDescription').value = '';
+                document.getElementById('movieYear').value = '';
+                document.getElementById('customImageUrl').value = '';
+            });
+            
+            // 批量添加电影
+            batchAddBtn.addEventListener('click', function() {
+                if (movies.length === 0) {
+                    alert('请先添加电影到列表！');
+                    return;
+                }
+                
+                // 在实际应用中，这里应该发送数据到服务器
+                alert(`成功添加 ${movies.length} 部电影到数据库！`);
+                
+                // 模拟API调用
+                setTimeout(() => {
+                    movies = [];
+                    updateMovieList();
+                    showNotification('电影已成功添加到数据库！');
+                }, 1000);
+            });
+            
+            // 清空列表
+            clearListBtn.addEventListener('click', function() {
+                if (movies.length === 0) return;
+                
+                if (confirm('确定要清空电影列表吗？')) {
+                    movies = [];
+                    updateMovieList();
+                }
+            });
+            
+            // 导入JSON数据
+            importJsonBtn.addEventListener('click', function() {
+                try {
+                    const jsonData = JSON.parse(batchJson.value);
+                    if (Array.isArray(jsonData)) {
+                        jsonData.forEach(movie => {
+                            movie.id = Date.now() + Math.random();
+                            if (!movie.imageUrl) {
+                                movie.imageUrl = `https://via.placeholder.com/300x450/1a2a6c/ffffff?text=${encodeURIComponent(movie.title)}`;
+                            }
+                            if (typeof movie.genres === 'string') {
+                                movie.genres = movie.genres.split(',').map(g => g.trim());
+                            }
+                            movies.push(movie);
+                        });
+                        updateMovieList();
+                        showNotification(`成功导入 ${jsonData.length} 部电影！`);
+                    } else {
+                        alert('JSON数据格式不正确，应该是一个电影数组');
+                    }
+                } catch (e) {
+                    alert('JSON格式错误，请检查数据格式');
+                }
+            });
+            
+            // 导出为JSON
+            exportJsonBtn.addEventListener('click', function() {
+                if (movies.length === 0) {
+                    alert('没有电影数据可导出');
+                    return;
+                }
+                
+                const exportData = movies.map(movie => ({
+                    title: movie.title,
+                    genres: movie.genres.join(', '),
+                    description: movie.description,
+                    year: movie.year,
+                    imageUrl: movie.imageUrl
+                }));
+                
+                batchJson.value = JSON.stringify(exportData, null, 2);
+                showNotification('电影数据已导出到JSON区域');
+            });
+            
+            // 更新电影列表显示
+            function updateMovieList() {
+                movieCount.textContent = movies.length;
+                
+                if (movies.length === 0) {
+                    movieList.innerHTML = '<p style="text-align: center; padding: 20px;">暂无电影，请先添加</p>';
+                    return;
+                }
+                
+                movieList.innerHTML = '';
+                
+                movies.forEach(movie => {
+                    const movieItem = document.createElement('div');
+                    movieItem.className = 'movie-item';
+                    
+                    movieItem.innerHTML = `
+                        <img src="${movie.imageUrl}" alt="${movie.title}" class="movie-poster">
+                        <div class="movie-info">
+                            <div class="movie-title">${movie.title}</div>
+                            <div class="movie-meta">
+                                ${movie.year}年 | ${movie.genres.join(', ')}
+                            </div>
+                            <div class="movie-description">${movie.description || '暂无描述'}</div>
+                        </div>
+                    `;
+                    
+                    movieList.appendChild(movieItem);
+                });
+            }
+            
+            // 显示通知
+            function showNotification(message = '电影已成功添加到列表！') {
+                notification.textContent = message;
+                notification.classList.add('show');
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 3000);
+            }
+            
+            // 预填充一些示例电影
+            function addSampleMovies() {
+                const sampleMovies = [
+                    {
+                        title: "盗梦空间",
+                        genres: ["科幻", "悬疑", "动作"],
+                        description: "一名窃贼通过潜入他人梦境窃取机密信息，被赋予一个看似不可能的任务：在他人脑海中植入一个想法。",
+                        year: "2010",
+                        imageUrl: "https://picsum.photos/300/450?random=101"
+                    },
+                    {
+                        title: "阿凡达",
+                        genres: ["科幻", "冒险", "动作"],
+                        description: "一名瘫痪的海军陆战队员被派往潘多拉星球执行任务，通过意识控制一个基因工程创造的纳美人体。",
+                        year: "2009",
+                        imageUrl: "https://picsum.photos/300/450?random=102"
+                    },
+                    {
+                        title: "泰坦尼克号",
+                        genres: ["爱情", "剧情", "灾难"],
+                        description: "一位贵族少女与一个贫穷画家在泰坦尼克号邮轮上相遇并坠入爱河，但他们的爱情面临着灾难的考验。",
+                        year: "1997",
+                        imageUrl: "https://picsum.photos/300/450?random=103"
+                    }
+                ];
+                
+                sampleMovies.forEach(movie => {
+                    movies.push({
+                        id: Date.now() + Math.random(),
+                        ...movie
+                    });
+                });
+                
+                updateMovieList();
+            }
+            
+            // 页面加载时添加示例电影
+            addSampleMovies();
+        });
+    </script>
+</body>
+</html>

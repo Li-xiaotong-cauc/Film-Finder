@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ movie.title }} - 电影详情</title>
+    <script src="{{ url_for('static', filename='vendor/tailwindcss.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='vendor/iconify.min.js') }}" defer></script>
+    <style>
+        :root {
+            --primary: #1A2B40;
+            --accent: #FF8A00;
+            --success: #4CAF50;
+            --warning: #FFC107;
+            --error: #F44336;
+            --bg-light: #F8F9FA;
+            --card-radius: 8px;
+            --element-border: 1px solid #E2E8F0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-light);
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+
+        .header-nav {
+            background: var(--primary);
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .back-btn {
+            background: #2196F3;
+            color: white;
+            border: none;
+            border-radius: var(--card-radius);
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .back-btn:hover {
+            background: #1976D2;
+        }
+
+        .page-title {
+            color: white;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .movie-info-section {
+            background: white;
+            margin: 20px;
+            border-radius: var(--card-radius);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .movie-header {
+            display: flex;
+            gap: 30px;
+            padding: 30px;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        .movie-poster {
+            width: 200px;
+            height: 280px;
+            object-fit: cover;
+            border-radius: var(--card-radius);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            flex-shrink: 0;
+        }
+
+        .movie-details {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .movie-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+
+        .movie-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 16px;
+        }
+
+        .meta-label {
+            font-weight: 600;
+            color: #666;
+            min-width: 60px;
+        }
+
+        .meta-value {
+            color: #333;
+        }
+
+        .rating-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .rating-label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .stars {
+            display: flex;
+            gap: 5px;
+        }
+
+        .star {
+            font-size: 24px;
+            color: #ddd;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .star.active {
+            color: #FFD700;
+        }
+
+        .star:hover {
+            color: #FFD700;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .collect-btn {
+            background: var(--error);
+            color: white;
+            border: none;
+            border-radius: var(--card-radius);
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .collect-btn:hover {
+            background: #D32F2F;
+            transform: translateY(-1px);
+        }
+
+        .collect-btn.collected {
+            background: var(--success);
+        }
+
+        .collect-btn.collected:hover {
+            background: #388E3C;
+        }
+
+        .delete-btn {
+            background: #6B7280;
+            color: white;
+            border: none;
+            border-radius: var(--card-radius);
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .delete-btn:hover {
+            background: #EF4444;
+            transform: translateY(-1px);
+        }
+
+        .description-section {
+            padding: 30px;
+        }
+
+        .description-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+
+        .description-content {
+            font-size: 16px;
+            line-height: 1.8;
+            color: #555;
+        }
+
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .tag {
+            background: #E3F2FD;
+            color: #1976D2;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .no-description {
+            color: #999;
+            font-style: italic;
+        }
+
+        .admin-controls {
+            padding: 20px 30px;
+            border-top: 1px solid #E2E8F0;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        @media (max-width: 768px) {
+            .movie-header {
+                flex-direction: column;
+                gap: 20px;
+            }
+
+            .movie-poster {
+                width: 150px;
+                height: 210px;
+                align-self: center;
+            }
+
+            .movie-title {
+                font-size: 24px;
+                text-align: center;
+            }
+
+            .movie-meta {
+                align-items: center;
+            }
+
+            .action-buttons {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 顶部导航栏 -->
+        <div class="header-nav">
+            <a href="{{ url_for('index') }}" class="back-btn">
+                <span class="iconify" data-icon="mdi:arrow-left"></span>
+                返回
+            </a>
+            <h1 class="page-title">电影详情</h1>
+            <div></div> <!-- 占位符，保持布局平衡 -->
+        </div>
+
+        <!-- 电影信息区域 -->
+        <div class="movie-info-section">
+            <div class="movie-header">
+                <!-- 电影海报 -->
+                <img src="{{ movie.cover_url or url_for('static', filename='covers/default.jpg') }}"
+                     alt="{{ movie.title }}的封面"
+                     class="movie-poster">
+
+                <!-- 电影详细信息 -->
+                <div class="movie-details">
+                    <div>
+                        <h1 class="movie-title">《{{ movie.title }}》</h1>
+
+                        <div class="movie-meta">
+                            <div class="meta-item">
+                                <span class="meta-label">类型:</span>
+                                <span class="meta-value">{{ movie.genre or '未知' }}</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">年份:</span>
+                                <span class="meta-value">{{ movie.year or '未知' }}</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">评分:</span>
+                                <span class="meta-value">{{ movie.rating or '暂无评分' }}</span>
+                            </div>
+                        </div>
+
+                        <div class="rating-section">
+                            <span class="rating-label">我的评分:</span>
+                            <div class="stars">
+                                {% for i in range(1, 6) %}
+                                    <span class="star {{ 'active' if i <= rating else '' }}"
+                                          onclick="setRating({{ i }})">★</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="action-buttons">
+                        <button class="collect-btn {{ 'collected' if collected else '' }}"
+                                onclick="toggleCollect()">
+                            <span class="iconify" data-icon="mdi:heart{{ '' if collected else '-outline' }}"></span>
+                            {{ '已收藏' if collected else '收藏' }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 电影详细描述区域 -->
+            <div class="description-section">
+                <h2 class="description-title">电影详细描述</h2>
+                <div class="description-content">
+                    {% if movie.description %}
+                        {{ movie.description }}
+                    {% else %}
+                        <p class="no-description">暂无详细描述</p>
+                    {% endif %}
+                </div>
+
+                {% if movie.tags %}
+                <div class="tags-container">
+                    {% for tag in movie.tags.split(',') %}
+                        <span class="tag">{{ tag.strip() }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- 管理员控制区域 -->
+            {% if is_admin %}
+            <div class="admin-controls">
+                <button class="delete-btn" onclick="deleteMovie()">
+                    <span class="iconify" data-icon="mdi:delete"></span>
+                    删除电影
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // 设置评分
+        function setRating(star) {
+            fetch('/api/behavior', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({
+                    movie_id: {{ movie.id }},
+                    rating: star
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // 更新星星显示
+                    document.querySelectorAll('.star').forEach((s, i) => {
+                        s.classList.toggle('active', i < star);
+                    });
+
+                    // 显示成功提示
+                    showMessage('评分已保存', 'success');
+                } else {
+                    showMessage('评分保存失败', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('评分保存错误:', error);
+                showMessage('评分保存失败', 'error');
+            });
+        }
+
+        // 切换收藏状态
+        function toggleCollect() {
+            const isCollected = {{ 'true' if collected else 'false' }};
+            const btn = document.querySelector('.collect-btn');
+
+            // 显示加载状态
+            btn.disabled = true;
+            btn.innerHTML = '<span class="iconify" data-icon="mdi:loading"></span>处理中...';
+
+            fetch('/api/behavior', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({
+                    movie_id: {{ movie.id }},
+                    collected: !isCollected
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // 更新按钮状态
+                    btn.classList.toggle('collected', !isCollected);
+                    btn.innerHTML = `
+                        <span class="iconify" data-icon="mdi:heart${!isCollected ? '' : '-outline'}"></span>
+                        ${!isCollected ? '已收藏' : '收藏'}
+                    `;
+                    btn.disabled = false;
+
+                    showMessage(!isCollected ? '已添加到收藏' : '已取消收藏', 'success');
+                } else {
+                    showMessage('操作失败', 'error');
+                    btn.disabled = false;
+                }
+            })
+            .catch(error => {
+                console.error('收藏操作错误:', error);
+                showMessage('操作失败', 'error');
+                btn.disabled = false;
+            });
+        }
+
+        // 删除电影（管理员功能）
+        function deleteMovie() {
+            if (!confirm('确定要删除这部电影吗？此操作不可恢复！')) {
+                return;
+            }
+
+            const deleteBtn = document.querySelector('.delete-btn');
+
+            // 显示加载状态
+            deleteBtn.disabled = true;
+            deleteBtn.innerHTML = '<span class="iconify" data-icon="mdi:loading"></span>删除中...';
+
+            // 使用正确的API路径
+            fetch('/admin/delete-movie/{{ movie.id }}', {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showMessage('电影删除成功', 'success');
+                    // 2秒后跳转到首页
+                    setTimeout(() => {
+                        window.location.href = "{{ url_for('index') }}";
+                    }, 2000);
+                } else {
+                    showMessage('删除失败: ' + (data.message || '未知错误'), 'error');
+                    deleteBtn.disabled = false;
+                    deleteBtn.innerHTML = '<span class="iconify" data-icon="mdi:delete"></span>删除电影';
+                }
+            })
+            .catch(error => {
+                console.error('删除电影错误:', error);
+                showMessage('删除失败，请重试', 'error');
+                deleteBtn.disabled = false;
+                deleteBtn.innerHTML = '<span class="iconify" data-icon="mdi:delete"></span>删除电影';
+            });
+        }
+
+        // 显示消息提示
+        function showMessage(message, type = 'info') {
+            // 创建提示元素
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: ${type === 'success' ? '#4CAF50' : type === 'error' ? '#F44336' : '#2196F3'};
+                color: white;
+                padding: 12px 20px;
+                border-radius: 4px;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+                z-index: 1000;
+                font-size: 14px;
+                font-weight: 500;
+            `;
+            toast.textContent = message;
+
+            document.body.appendChild(toast);
+
+            // 3秒后自动移除
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

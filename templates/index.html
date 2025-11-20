@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>光影推荐 - 电影推荐系统</title>
+    <script src="{{ url_for('static', filename='vendor/tailwindcss.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='vendor/iconify.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='vendor/echarts.min.js') }}" defer></script>
+    <style>
+        /* 使用你之前提供的完整CSS样式 */
+        :root {
+            --primary: #1A2B40;
+            --accent: #FF8A00;
+            --success: #4CAF50;
+            --warning: #FFC107;
+            --error: #F44336;
+            --bg-light: #F8F9FA;
+            --card-radius: 4px;
+            --element-border: 1px solid #E2E8F0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-light);
+            color: #333;
+        }
+
+        .app-container {
+            width: 1200px;
+            margin: 0 auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            background: white;
+        }
+
+        .fixed-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 80px;
+            background: var(--primary);
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            z-index: 100;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .content-area {
+            padding: 20px;
+            padding-top: 100px;
+            min-height: calc(100vh - 40px);
+        }
+
+        .search-bar {
+            background: white;
+            border-radius: var(--card-radius);
+            padding: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .movie-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 24px;
+            margin-top: 20px;
+        }
+
+        .movie-card {
+            background: white;
+            border-radius: var(--card-radius);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            transition: transform 0.3s ease;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        .movie-poster {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            border-top-left-radius: var(--card-radius);
+            border-top-right-radius: var(--card-radius);
+        }
+
+        .movie-info {
+            padding: 15px;
+        }
+
+        .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            transition: background 0.2s;
+            cursor: pointer;
+        }
+
+        .nav-link.active, .nav-link:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .tab-container {
+            display: none;
+        }
+
+        .tab-active {
+            display: block;
+        }
+
+        .input-field {
+            border: 1px solid #E2E8F0;
+            border-radius: var(--card-radius);
+            padding: 12px 16px;
+            background: white;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            transition: border 0.3s;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(255, 138, 0, 0.2);
+        }
+
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: var(--card-radius);
+            padding: 12px 24px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .btn:hover {
+            background: #E67A00;
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .genre-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .genre-item {
+            padding: 8px 16px;
+            background: white;
+            border: var(--element-border);
+            border-radius: var(--card-radius);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .genre-item:hover, .genre-item.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .user-card {
+            background: white;
+            border-radius: var(--card-radius);
+            padding: 25px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .fav-movies {
+            margin-top: 30px;
+        }
+
+        /* 管理员按钮样式 */
+        .admin-add-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: var(--card-radius);
+            padding: 10px 20px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: 10px;
+        }
+
+        .admin-add-btn:hover {
+            background: #218838;
+        }
+
+        /* 数据统计按钮样式 */
+        .admin-stats-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: var(--card-radius);
+            padding: 10px 20px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: 10px;
+        }
+
+        .admin-stats-btn:hover {
+            background: #45a049;
+        }
+
+        /* 模态框样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 25px;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+        /* 批量导入按钮样式 */
+        .btn-primary {
+            background-color: #2196F3;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .btn-primary:hover {
+            background-color: #1976D2;
+        }
+
+        /* 进度条样式 */
+        #importProgressBar {
+            transition: width 0.5s ease-in-out;
+        }
+
+        /* 帮助文本样式 */
+        .help-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 顶部导航栏 -->
+        <nav class="fixed-nav">
+            <div class="flex items-center w-full">
+                <h1 class="text-white text-2xl font-medium mr-8">光影推荐</h1>
+
+                <div class="flex space-x-4">
+                    <a href="javascript:void(0)" class="nav-link active" onclick="switchTab('home')">首页</a>
+                    <a href="javascript:void(0)" class="nav-link" onclick="switchTab('quote-match')">台词搜索</a>
+                    <a href="javascript:void(0)" class="nav-link" onclick="switchTab('genre-filter')">类型筛选</a>
+                    <a href="javascript:void(0)" class="nav-link" onclick="switchTab('profile')">个人中心</a>
+                </div>
+
+                <div class="ml-auto flex items-center space-x-4">
+                    <!--<div class="relative">
+                        <input type="text" placeholder="搜索电影..." class="input-field" style="width: 280px;" id="globalSearch">
+                        <span class="iconify absolute right-3 top-3 text-gray-400" data-icon="mdi:magnify"></span>
+                    </div> -->
+                    {% if is_admin %}
+                    <button class="admin-add-btn" onclick="openAddMovieModal()">
+                        <span class="iconify" data-icon="mdi:plus"></span>
+                        添加电影
+                    </button>
+                    <button class="admin-stats-btn" onclick="goToStatistics()">
+                        <span class="iconify" data-icon="mdi:chart-bar"></span>
+                        数据统计
+                    </button>
+                    {% endif %}
+                    <div class="flex items-center space-x-2 cursor-pointer">
+                        <div class="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center overflow-hidden">
+                            <img src="https://modao.cc/ai/uploads/ai_pics/32/329382/aigp_1758995758.jpeg" alt="用户头像" id="userAvatar">
+                        </div>
+                        <span class="text-white" id="username">
+                            {% if session.user_id %}{{ session.username }}{% else %}游客{% endif %}
+                            {% if is_admin %}(管理员){% endif %}
+                        </span>
+                    </div>
+                    {% if session.user_id %}
+                    <a href="/logout" class="btn" style="background: #dc3545;">退出</a>
+                    {% else %}
+                    <a href="/login" class="btn" style="background: #28a745;">登录</a>
+                    {% endif %}
+                </div>
+            </div>
+        </nav>
+
+        <main class="content-area">
+            <!-- 首页 -->
+            <section id="home" class="tab-container" style="display: block;">
+                <!-- 搜索区域 -->
+                <div class="search-bar">
+                    <div class="flex items-center">
+                        <h2 class="text-xl font-medium mr-6">发现好电影</h2>
+                        <input type="text" placeholder="输入电影名、演员或导演..." class="input-field flex-grow mr-3" id="nameSearch">
+                        <button class="btn" onclick="searchByName()">搜索</button>
+                    </div>
+                </div>
+
+                <!-- 推荐电影网格 -->
+                <div class="movie-grid" id="movieContainer">
+                    {% for movie in movies %}
+                    <div class="movie-card" data-movie-id="{{ movie.id }}" onclick="goToMovieDetail({{ movie.id }})">
+                        <img src="{{ movie.cover_url or 'static/covers/default.jpg' }}" alt="{{ movie.title }}" class="movie-poster">
+                        <div class="movie-info">
+                            <h3 class="font-medium text-lg mb-1">{{ movie.title }}</h3>
+                            <p class="text-sm text-gray-600 mb-2">{{ movie.genre or '未知类型' }}</p>
+                            <div class="flex justify-between">
+                                <div class="flex items-center">
+                                    <span class="iconify text-amber-500" data-icon="mdi:star" style="color: #FF8A00;"></span>
+                                    <span class="ml-1 font-medium">{{ movie.rating or 'N/A' }}</span>
+                                </div>
+                                <span class="text-gray-500">{{ movie.year or 'N/A' }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- 台词搜索页 -->
+            <section id="quote-match" class="tab-container">
+                <div class="user-card mb-6">
+                    <h2 class="text-xl font-medium mb-4">AI智能台词搜索</h2>
+                    <p class="text-gray-600 mb-6">输入经典台词、角色名或电影描述，AI将为您智能匹配相关电影</p>
+
+                    <div class="flex flex-col md:flex-row gap-4">
+                        <div class="flex-grow">
+                            <textarea class="input-field h-32" placeholder="输入经典台词、角色名或电影描述..." id="quoteInput">希望是美好的，也许是人间至善，而美好的事物永不消逝。</textarea>
+                        </div>
+                        <div class="flex items-start">
+                            <button class="btn" onclick="searchByQuote()">AI智能搜索</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="movie-grid" id="quoteResults">
+                    <!-- 搜索结果将在这里显示 -->
+                    <div class="movie-card" style="grid-column: 1 / -1; text-align: center; padding: 40px; color: #666;">
+                        请输入台词进行搜索
+                    </div>
+                </div>
+            </section>
+
+            <!-- 类型筛选页 -->
+            <section id="genre-filter" class="tab-container">
+                <div class="user-card mb-6">
+                    <h2 class="text-xl font-medium mb-4">类型筛选</h2>
+
+                    <div class="genre-list">
+                        <div class="genre-item active" data-genre="all" onclick="selectGenre('all')">全部</div>
+                        <div class="genre-item" data-genre="动作" onclick="selectGenre('动作')">动作</div>
+                        <div class="genre-item" data-genre="喜剧" onclick="selectGenre('喜剧')">喜剧</div>
+                        <div class="genre-item" data-genre="科幻" onclick="selectGenre('科幻')">科幻</div>
+                        <div class="genre-item" data-genre="悬疑" onclick="selectGenre('悬疑')">悬疑</div>
+                        <div class="genre-item" data-genre="剧情" onclick="selectGenre('剧情')">剧情</div>
+                        <div class="genre-item" data-genre="爱情" onclick="selectGenre('爱情')">爱情</div>
+                        <div class="genre-item" data-genre="动画" onclick="selectGenre('动画')">动画</div>
+                        <div class="genre-item" data-genre="犯罪" onclick="selectGenre('犯罪')">犯罪</div>
+                        <div class="genre-item" data-genre="恐怖" onclick="selectGenre('恐怖')">恐怖</div>
+                        <div class="genre-item" data-genre="冒险" onclick="selectGenre('冒险')">冒险</div>
+                        <div class="genre-item" data-genre="纪录片" onclick="selectGenre('纪录片')">纪录片</div>
+                    </div>
+
+                    <div class="flex items-center space-x-3 mt-4">
+                        <div class="text-sm">排序：</div>
+                        <select class="input-field" id="sortBy" style="width: 150px;" onchange="filterMovies()">
+                            <option value="rating">评分最高</option>
+                            <option value="year">最新上映</option>
+                            <option value="title">按名称</option>
+                        </select>
+                        <div class="text-sm ml-auto">地区：</div>
+                        <select class="input-field" id="region" style="width: 150px;" onchange="filterMovies()">
+                            <option value="all">全部地区</option>
+                            <option value="中国大陆">中国大陆</option>
+                            <option value="欧美">欧美</option>
+                            <option value="日韩">日韩</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="movie-grid" id="filteredMovies">
+                    <!-- 筛选结果将在这里显示 -->
+                    <div class="movie-card" style="grid-column: 1 / -1; text-align: center; padding: 40px; color: #666;">
+                        请选择类型进行筛选
+                    </div>
+                </div>
+            </section>
+
+            <!-- 个人中心页 -->
+            <section id="profile" class="tab-container">
+                <div class="flex flex-col md:flex-row gap-6">
+                    <div class="user-card md:w-1/3">
+                        <div class="flex items-center mb-6">
+                            <div class="w-20 h-20 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden mr-4">
+                                <img src="https://modao.cc/ai/uploads/ai_pics/32/329394/aigp_1758995782.jpeg" alt="用户头像" id="profileAvatar">
+                            </div>
+                            <div>
+                                <h2 class="text-xl font-medium" id="profileUsername">
+                                    {% if session.user_id %}{{ session.username }}{% else %}游客{% endif %}
+                                    {% if is_admin %}(管理员){% endif %}
+                                </h2>
+                                <p class="text-gray-600">会员等级: 黄金会员</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-gray-700 text-sm mb-1">电子邮箱</label>
+                                <input type="text" class="input-field" value="user@example.com" id="userEmail">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 text-sm mb-1">用户名</label>
+                                <input type="text" class="input-field" value="影迷用户" id="displayName">
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 text-sm mb-1">修改密码</label>
+                                <input type="password" class="input-field" placeholder="新密码" id="newPassword">
+                            </div>
+                            <button class="btn w-full mt-4" onclick="updateProfile()">保存资料</button>
+                        </div>
+                    </div>
+
+                    <div class="user-card flex-grow">
+                        <h2 class="text-xl font-medium mb-6">我的收藏</h2>
+                        <div class="fav-movies">
+                            <div class="movie-grid" id="favoriteMovies">
+                                <!-- 收藏的电影将在这里显示 -->
+                                <div class="movie-card" style="grid-column: 1 / -1; text-align: center; padding: 40px; color: #666;">
+                                    暂无收藏的电影
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 添加电影模态框 -->
+    <div id="addMovieModal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-xl font-medium mb-6">添加新电影</h2>
+            <!-- 批量导入按钮 -->
+            <div class="form-group" style="margin-bottom: 20px;">
+                <button type="button" class="btn btn-primary" onclick="openBatchImport()" style="width: 100%;">
+                    从JSON文件批量导入
+                </button>
+                <div class="help-text" style="font-size: 12px; color: #666; margin-top: 8px;">
+                    支持JSON格式的电影数据批量导入
+                </div>
+            </div>
+
+            <!-- 批量导入文件选择器（隐藏） -->
+            <input type="file" id="batchImportFile" accept=".json" style="display: none;" onchange="handleBatchImport()">
+
+            <!-- 批量导入进度显示 -->
+            <div id="batchImportProgress" style="display: none; margin-bottom: 20px;">
+                <div style="display: flex; align-items: center; margin-bottom: 10px;">
+                    <div style="flex: 1; background: #f0f0f0; border-radius: 4px; height: 8px;">
+                        <div id="importProgressBar" style="background: #4CAF50; height: 100%; width: 0%; border-radius: 4px; transition: width 0.3s;"></div>
+                    </div>
+                    <span id="importProgressText" style="margin-left: 10px; font-size: 12px; color: #666;">0%</span>
+                </div>
+                <div id="importStatus" style="font-size: 14px; color: #666;"></div>
+            </div>
+            <!-- 手动添加新电影 -->
+            <form id="addMovieForm">
+                <div class="form-group">
+                    <label class="form-label">电影标题 <span style="color:red">*</span></label>
+                    <input type="text" class="input-field" name="title" required placeholder="例如：盗梦空间">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">封面图片URL（可选）</label>
+                    <input type="text" class="input-field" name="cover" placeholder="例如：https://example.com/inception.jpg">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">电影类型（可选，逗号分隔）</label>
+                    <input type="text" class="input-field" name="genre" placeholder="例如：科幻,悬疑,动作">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">电影描述（可选）</label>
+                    <textarea class="input-field" name="description" rows="4" placeholder="请输入电影的剧情简介..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">上映年份（可选）</label>
+                    <input type="number" class="input-field" name="year" placeholder="例如：2024" min="1900" max="2030">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeAddMovieModal()">取消</button>
+                    <button type="submit" class="btn btn-success">添加电影</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 打开批量导入文件选择器
+        function openBatchImport() {
+            document.getElementById('batchImportFile').click();
+        }
+
+        // 处理批量导入
+        function handleBatchImport() {
+            const fileInput = document.getElementById('batchImportFile');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                return;
+            }
+
+            // 显示进度条
+            const progressDiv = document.getElementById('batchImportProgress');
+            const progressBar = document.getElementById('importProgressBar');
+            const progressText = document.getElementById('importProgressText');
+            const statusDiv = document.getElementById('importStatus');
+
+            progressDiv.style.display = 'block';
+            progressBar.style.width = '0%';
+            progressText.textContent = '0%';
+            statusDiv.textContent = '正在读取文件...';
+
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                try {
+                    const moviesData = JSON.parse(e.target.result);
+
+                    if (!Array.isArray(moviesData)) {
+                        statusDiv.textContent = '❌ JSON文件格式错误：应为电影列表';
+                        statusDiv.style.color = '#f44336';
+                        return;
+                    }
+
+                    statusDiv.textContent = `发现 ${moviesData.length} 部电影，开始导入...`;
+                    statusDiv.style.color = '#666';
+
+                    // 分批导入，避免请求过大
+                    batchImportMovies(moviesData, 0, 10);
+
+                } catch (error) {
+                    statusDiv.textContent = '❌ 文件读取失败：' + error.message;
+                    statusDiv.style.color = '#f44336';
+                }
+            };
+
+            reader.onerror = function() {
+                statusDiv.textContent = '❌ 文件读取失败';
+                statusDiv.style.color = '#f44336';
+            };
+
+            reader.readAsText(file);
+        }
+
+        // 分批导入电影
+        function batchImportMovies(moviesData, startIndex, batchSize) {
+            const progressBar = document.getElementById('importProgressBar');
+            const progressText = document.getElementById('importProgressText');
+            const statusDiv = document.getElementById('importStatus');
+
+            const endIndex = Math.min(startIndex + batchSize, moviesData.length);
+            const batch = moviesData.slice(startIndex, endIndex);
+
+            if (batch.length === 0) {
+                // 导入完成
+                progressBar.style.width = '100%';
+                progressText.textContent = '100%';
+                statusDiv.textContent = '✅ 批量导入完成！';
+                statusDiv.style.color = '#4CAF50';
+
+                // 3秒后刷新页面
+                setTimeout(() => {
+                    window.location.reload();
+                }, 3000);
+                return;
+            }
+
+            // 更新进度
+            const progress = Math.round((startIndex / moviesData.length) * 100);
+            progressBar.style.width = progress + '%';
+            progressText.textContent = progress + '%';
+            statusDiv.textContent = `正在导入 ${startIndex + 1}-${endIndex} 部电影...`;
+
+            // 发送批量导入请求
+            fetch('/admin/batch-import-movies', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    movies: batch
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // 继续导入下一批
+                    setTimeout(() => {
+                        batchImportMovies(moviesData, endIndex, batchSize);
+                    }, 500);
+                } else {
+                    statusDiv.textContent = '❌ 导入失败：' + data.message;
+                    statusDiv.style.color = '#f44336';
+                }
+            })
+            .catch(error => {
+                statusDiv.textContent = '❌ 网络错误：' + error.message;
+                statusDiv.style.color = '#f44336';
+            });
+        }
+        // 标签切换功能
+        function switchTab(tabName) {
+            console.log('切换到标签:', tabName);
+
+            // 隐藏所有标签内容
+            const tabs = document.querySelectorAll('.tab-container');
+            tabs.forEach(tab => {
+                tab.style.display = 'none';
+            });
+
+            // 移除所有导航激活状态
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+            });
+
+            // 显示目标标签内容
+            const targetTab = document.getElementById(tabName);
+            if (targetTab) {
+                targetTab.style.display = 'block';
+            }
+
+            // 激活当前导航
+            const activeLink = document.querySelector(`[onclick="switchTab('${tabName}')"]`);
+            if (activeLink) {
+                activeLink.classList.add('active');
+            }
+
+            // 根据标签加载相应内容
+            loadTabContent(tabName);
+        }
+
+        // 加载标签内容
+        function loadTabContent(tabId) {
+            switch(tabId) {
+                case 'home':
+                    // 首页内容已在HTML中加载
+                    break;
+                case 'quote-match':
+                    // 台词搜索页面
+                    break;
+                case 'genre-filter':
+                    // 加载筛选页面
+                    filterMovies();
+                    break;
+                case 'profile':
+                    // 加载个人中心
+                    loadFavoriteMovies();
+                    break;
+            }
+        }
+
+        // 跳转到统计页面
+        function goToStatistics() {
+            window.location.href = '/admin/statistics';
+        }
+
+        // 类型选择
+        function selectGenre(genre) {
+            const genreItems = document.querySelectorAll('.genre-item');
+            genreItems.forEach(item => {
+                item.classList.remove('active');
+            });
+
+            const selectedItem = document.querySelector(`[data-genre="${genre}"]`);
+            if (selectedItem) {
+                selectedItem.classList.add('active');
+            }
+
+            filterMovies();
+        }
+
+        // 按名称搜索电影
+        function searchByName() {
+            const keyword = document.getElementById('nameSearch').value.trim() || document.getElementById('globalSearch').value.trim();
+            if (!keyword) {
+                alert('请输入搜索关键词！');
+                return;
+            }
+
+            fetch(`/api/search/name?keyword=${encodeURIComponent(keyword)}`)
+                .then(response => response.json())
+                .then(movies => displayMovies(movies, 'movieContainer'))
+                .catch(error => {
+                    console.error('搜索错误:', error);
+                    alert('搜索失败，请稍后重试');
+                });
+        }
+
+        // AI智能台词搜索
+        function searchByQuote() {
+            const quote = document.getElementById('quoteInput').value.trim();
+            if (!quote) {
+                alert('请输入搜索内容！');
+                return;
+            }
+
+            const searchBtn = document.querySelector('button[onclick="searchByQuote()"]');
+            const originalText = searchBtn.textContent;
+            searchBtn.textContent = 'AI搜索中...';
+            searchBtn.disabled = true;
+
+            fetch(`/api/search/ai?keywords=${encodeURIComponent(quote)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        alert(data.error);
+                    } else {
+                        displayAIResult(data.result, 'quoteResults');
+                    }
+                })
+                .catch(error => {
+                    console.error('AI搜索错误:', error);
+                    alert('AI搜索失败，请稍后重试');
+                })
+                .finally(() => {
+                    searchBtn.textContent = originalText;
+                    searchBtn.disabled = false;
+                });
+        }
+
+        // 筛选电影
+        function filterMovies() {
+            const selectedGenre = document.querySelector('.genre-item.active').getAttribute('data-genre');
+            const sortBy = document.getElementById('sortBy').value;
+            const region = document.getElementById('region').value;
+
+            fetch(`/api/filter?genre=${selectedGenre}&sort=${sortBy}&region=${region}`)
+                .then(response => response.json())
+                .then(movies => displayMovies(movies, 'filteredMovies'))
+                .catch(error => {
+                    console.error('筛选错误:', error);
+                    alert('筛选失败，请稍后重试');
+                });
+        }
+
+        // 跳转到电影详情页面
+        function goToMovieDetail(movieId) {
+            window.location.href = `/movie/${movieId}`;
+        }
+
+        // 更新用户资料
+        function updateProfile() {
+            const email = document.getElementById('userEmail').value;
+            const displayName = document.getElementById('displayName').value;
+            const newPassword = document.getElementById('newPassword').value;
+
+            fetch('/api/profile', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    email: email,
+                    displayName: displayName,
+                    newPassword: newPassword
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('资料更新成功！');
+                } else {
+                    alert('更新失败：' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('更新资料失败:', error);
+                alert('更新失败，请稍后重试');
+            });
+        }
+
+        // 加载收藏电影
+        function loadFavoriteMovies() {
+            fetch('/api/favorites')
+                .then(response => response.json())
+                .then(movies => {
+                    if (movies.length === 0) {
+                        document.getElementById('favoriteMovies').innerHTML =
+                            '<div class="movie-card" style="grid-column: 1 / -1; text-align: center; padding: 40px; color: #666;">暂无收藏的电影</div>';
+                    } else {
+                        displayMovies(movies, 'favoriteMovies');
+                    }
+                })
+                .catch(error => {
+                    console.error('加载收藏失败:', error);
+                    document.getElementById('favoriteMovies').innerHTML =
+                        '<div class="movie-card" style="grid-column: 1 / -1; text-align: center; padding: 40px; color: #f44336;">加载收藏列表失败</div>';
+                });
+        }
+
+        // 显示AI搜索结果
+        function displayAIResult(result, containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `
+                <div class="movie-card" style="grid-column: 1 / -1; text-align: center; padding: 40px;">
+                    <div style="font-size: 18px; color: #333; line-height: 1.6;">
+                        ${result.replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // 显示电影列表
+        function displayMovies(movies, containerId) {
+            const container = document.getElementById(containerId);
+            if (!movies || movies.length === 0) {
+                container.innerHTML = '<div class="movie-card" style="grid-column: 1 / -1; text-align: center; padding: 40px;">未找到相关电影</div>';
+                return;
+            }
+
+            container.innerHTML = movies.map(movie => `
+                <div class="movie-card" data-movie-id="${movie.id}" onclick="goToMovieDetail(${movie.id})">
+                    <img src="${movie.cover || 'static/covers/default.jpg'}" alt="${movie.title}" class="movie-poster">
+                    <div class="movie-info">
+                        <h3 class="font-medium text-lg mb-1">${movie.title}</h3>
+                        <p class="text-sm text-gray-600 mb-2">${movie.genre || '未知类型'}</p>
+                        <div class="flex justify-between">
+                            <div class="flex items-center">
+                                <span class="iconify text-amber-500" data-icon="mdi:star" style="color: #FF8A00;"></span>
+                                <span class="ml-1 font-medium">${movie.rating || 'N/A'}</span>
+                            </div>
+                            <span class="text-gray-500">${movie.year || 'N/A'}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 打开添加电影模态框
+        function openAddMovieModal() {
+            document.getElementById('addMovieModal').style.display = 'flex';
+        }
+
+        // 关闭添加电影模态框
+        function closeAddMovieModal() {
+            document.getElementById('addMovieModal').style.display = 'none';
+            document.getElementById('addMovieForm').reset();
+        }
+
+        // 添加电影
+        function addMovie() {
+            const formData = new FormData(document.getElementById('addMovieForm'));
+
+            fetch('/admin/add-movie', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.text();
+                }
+                throw new Error('添加电影失败');
+            })
+            .then(html => {
+                alert('电影添加成功！封面和类型信息已同步。');
+                closeAddMovieModal();
+                window.location.reload();
+            })
+            .catch(error => {
+                console.error('添加电影错误:', error);
+                alert('添加电影失败: ' + error.message);
+            });
+        }
+
+        // 添加电影表单提交
+        document.getElementById('addMovieForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            addMovie();
+        });
+
+        // 全局搜索回车事件
+        document.getElementById('globalSearch').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchByName();
+            }
+        });
+    </script>
+</body>
+</html>

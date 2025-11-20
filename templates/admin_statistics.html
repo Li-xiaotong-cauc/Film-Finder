@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户行为数据统计</title>
+    <script src="{{ url_for('static', filename='vendor/chart.min.js') }}" defer></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px 0;
+            border-bottom: 1px solid #e1e4e8;
+        }
+
+        h1 {
+            color: #2c3e50;
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+
+        .description {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s, box-shadow 0.3s;
+            text-align: center;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card h3 {
+            color: #7f8c8d;
+            font-size: 1rem;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #3498db;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .chart-card h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        .popular-movies {
+            margin-top: 10px;
+        }
+
+        .movie-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .movie-item:last-child {
+            border-bottom: none;
+        }
+
+        .movie-name {
+            font-weight: 500;
+        }
+
+        .movie-count {
+            color: #3498db;
+            font-weight: 600;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            color: #7f8c8d;
+            font-size: 1.1rem;
+        }
+
+        .error-message {
+            background: #ffeaea;
+            color: #e74c3c;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #ffcccc;
+        }
+
+        .refresh-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-bottom: 20px;
+            transition: background 0.3s;
+        }
+
+        .refresh-btn:hover {
+            background: #2980b9;
+        }
+
+        .last-update {
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            padding: 20px 0;
+            border-top: 1px solid #e1e4e8;
+        }
+
+        @media (max-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-card {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>用户行为数据统计</h1>
+            <p class="description">基于用户行为的数据分析与可视化</p>
+        </header>
+
+        <button class="refresh-btn" onclick="loadStatistics()">
+            🔄 刷新数据
+        </button>
+        <div class="last-update" id="lastUpdate">
+            最后更新: 加载中...
+        </div>
+
+        <div id="errorContainer" style="display: none;"></div>
+
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <h3>总用户数</h3>
+                <div class="stat-value" id="totalUsers">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>活跃用户</h3>
+                <div class="stat-value" id="activeUsers">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>总评分数量</h3>
+                <div class="stat-value" id="totalRatings">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>总收藏数量</h3>
+                <div class="stat-value" id="totalFavorites">0</div>
+            </div>
+        </div>
+
+        <div class="charts-container">
+            <div class="chart-card">
+                <h2>用户评分分布</h2>
+                <div class="chart-container">
+                    <canvas id="ratingChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h2>用户活动趋势（最近30天）</h2>
+                <div class="chart-container">
+                    <canvas id="activityChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h2>最受欢迎电影（收藏数）</h2>
+            <div class="popular-movies" id="popularMovies">
+                <div class="loading">加载中...</div>
+            </div>
+        </div>
+
+        <footer>
+            <p>数据统计 &copy; 2023 | 系统实时数据</p>
+        </footer>
+    </div>
+
+    <script>
+        let ratingChart = null;
+        let activityChart = null;
+
+        // 页面加载时获取数据
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStatistics();
+        });
+
+        // 加载统计数据
+        async function loadStatistics() {
+            showLoading();
+
+            try {
+                const response = await fetch('/api/admin/user-behavior-stats');
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || '获取数据失败');
+                }
+
+                if (data.success) {
+                    updateStatistics(data.stats);
+                    hideError();
+                } else {
+                    throw new Error(data.error || '数据获取失败');
+                }
+            } catch (error) {
+                console.error('加载统计数据失败:', error);
+                showError('加载统计数据失败: ' + error.message);
+            }
+        }
+
+        // 更新统计数据
+        function updateStatistics(stats) {
+            // 更新基础统计数字
+            document.getElementById('totalUsers').textContent = formatNumber(stats.total_users);
+            document.getElementById('activeUsers').textContent = formatNumber(stats.active_users);
+            document.getElementById('totalRatings').textContent = formatNumber(stats.total_ratings);
+            document.getElementById('totalFavorites').textContent = formatNumber(stats.total_favorites);
+
+            // 更新最后更新时间
+            document.getElementById('lastUpdate').textContent =
+                '最后更新: ' + new Date().toLocaleString();
+
+            // 更新评分分布图表
+            updateRatingChart(stats.rating_distribution);
+
+            // 更新活动趋势图表
+            updateActivityChart(stats.daily_activity);
+
+            // 更新热门电影列表
+            updatePopularMovies(stats.popular_movies);
+        }
+
+        // 更新评分分布图表
+        function updateRatingChart(ratingDistribution) {
+            const ctx = document.getElementById('ratingChart').getContext('2d');
+
+            // 准备数据
+            const labels = [];
+            const data = [];
+
+            // 按评分1-5分排序
+            for (let i = 1; i <= 5; i++) {
+                labels.push(i + '星');
+                const ratingData = ratingDistribution.find(item => item.rating === i);
+                data.push(ratingData ? ratingData.count : 0);
+            }
+
+            // 销毁旧图表
+            if (ratingChart) {
+                ratingChart.destroy();
+            }
+
+            // 创建新图表
+            ratingChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '评分数量',
+                        data: data,
+                        backgroundColor: [
+                            '#ff6b6b',
+                            '#ffa726',
+                            '#ffee58',
+                            '#9ccc65',
+                            '#26a69a'
+                        ],
+                        borderColor: [
+                            '#ff5252',
+                            '#ff9800',
+                            '#fdd835',
+                            '#8bc34a',
+                            '#009688'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '评分数量'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '评分等级'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `评分数量: ${context.parsed.y}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 更新活动趋势图表
+        function updateActivityChart(dailyActivity) {
+            const ctx = document.getElementById('activityChart').getContext('2d');
+
+            // 准备数据
+            const labels = dailyActivity.map(item => {
+                const date = new Date(item.date);
+                return `${date.getMonth() + 1}/${date.getDate()}`;
+            });
+            const data = dailyActivity.map(item => item.activity_count);
+
+            // 销毁旧图表
+            if (activityChart) {
+                activityChart.destroy();
+            }
+
+            // 创建新图表
+            activityChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '每日活动数量',
+                        data: data,
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        borderColor: '#3498db',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#3498db',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '活动数量'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '日期'
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `活动数量: ${context.parsed.y}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 更新热门电影列表
+        function updatePopularMovies(popularMovies) {
+            const container = document.getElementById('popularMovies');
+
+            if (!popularMovies || popularMovies.length === 0) {
+                container.innerHTML = '<div class="loading">暂无收藏数据</div>';
+                return;
+            }
+
+            container.innerHTML = popularMovies.map((movie, index) => `
+                <div class="movie-item">
+                    <span class="movie-name">
+                        ${index + 1}. ${movie.title}
+                    </span>
+                    <span class="movie-count">${formatNumber(movie.favorite_count)} 收藏</span>
+                </div>
+            `).join('');
+        }
+
+        // 显示错误信息
+        function showError(message) {
+            const errorContainer = document.getElementById('errorContainer');
+            errorContainer.innerHTML = `
+                <div class="error-message">
+                    <strong>错误:</strong> ${message}
+                    <button onclick="loadStatistics()" style="margin-left: 10px; background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer;">
+                        重试
+                    </button>
+                </div>
+            `;
+            errorContainer.style.display = 'block';
+        }
+
+        // 隐藏错误信息
+        function hideError() {
+            document.getElementById('errorContainer').style.display = 'none';
+        }
+
+        // 显示加载状态
+        function showLoading() {
+            document.querySelectorAll('.stat-value').forEach(el => {
+                el.textContent = '...';
+            });
+            document.getElementById('popularMovies').innerHTML = '<div class="loading">加载中...</div>';
+            document.getElementById('lastUpdate').textContent = '最后更新: 加载中...';
+        }
+
+        // 数字格式化
+        function formatNumber(num) {
+            if (typeof num !== 'number') return '0';
+            return num.toLocaleString();
+        }
+
+        // 每5分钟自动刷新数据
+        setInterval(loadStatistics, 5 * 60 * 1000);
+    </script>
+</body>
+</html>

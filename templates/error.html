@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>错误页面</title>
+    <style>
+        .error-container {
+            max-width: 600px;
+            margin: 100px auto;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid #ff4444;
+            border-radius: 8px;
+            background-color: #ffe6e6;
+        }
+        .error-title {
+            color: #ff4444;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .back-link {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 10px 20px;
+            background-color: #2196F3;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        .back-link:hover {
+            background-color: #1976D2;
+        }
+    </style>
+</head>
+<body>
+    <div class="error-container">
+        <div class="error-title">错误</div>
+        <p>{{ error }}</p>
+        <a href="{{ url_for('index') }}" class="back-link">返回首页</a>
+    </div>
+</body>
+</html>

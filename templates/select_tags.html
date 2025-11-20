@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>选择电影标签 - 电影推荐系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+            line-height: 1.5;
+        }
+
+        .tags-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .tag-item {
+            position: relative;
+        }
+
+        .tag-checkbox {
+            display: none;
+        }
+
+        .tag-label {
+            display: block;
+            padding: 12px 15px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            color: #495057;
+        }
+
+        .tag-label:hover {
+            background: #e9ecef;
+            border-color: #adb5bd;
+        }
+
+        .tag-checkbox:checked + .tag-label {
+            background: #007bff;
+            color: white;
+            border-color: #007bff;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 123, 255, 0.3);
+        }
+
+        .counter {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+            color: #666;
+        }
+
+        .counter .current {
+            color: #007bff;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .counter .max {
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .submit-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(40, 167, 69, 0.3);
+        }
+
+        .submit-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            text-align: center;
+            border: 1px solid #f5c6cb;
+        }
+
+        .info-box {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            text-align: center;
+            border: 1px solid #bee5eb;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .tags-container {
+                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+                gap: 10px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>选择您感兴趣的电影标签</h1>
+            <p>请选择5-10个标签，帮助我们为您推荐更喜欢的电影</p>
+        </div>
+
+        {% if error %}
+        <div class="error-message">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <div class="info-box">
+            已选择 <span class="current" id="selected-count">0</span> 个标签（请选择5-10个）
+        </div>
+
+        <form method="POST" id="tags-form">
+            <div class="tags-container">
+                {% for tag in tags %}
+                <div class="tag-item">
+                    <input type="checkbox" name="tags" value="{{ tag }}" id="tag-{{ loop.index }}" class="tag-checkbox">
+                    <label for="tag-{{ loop.index }}" class="tag-label">{{ tag }}</label>
+                </div>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="submit-btn" id="submit-btn" disabled>完成选择</button>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const checkboxes = document.querySelectorAll('.tag-checkbox');
+            const selectedCount = document.getElementById('selected-count');
+            const submitBtn = document.getElementById('submit-btn');
+
+            function updateCounter() {
+                const selected = document.querySelectorAll('.tag-checkbox:checked').length;
+                selectedCount.textContent = selected;
+
+                // 启用/禁用提交按钮
+                if (selected >= 5 && selected <= 10) {
+                    submitBtn.disabled = false;
+                } else {
+                    submitBtn.disabled = true;
+                }
+
+                // 更新计数器颜色
+                if (selected < 5) {
+                    selectedCount.style.color = '#dc3545';
+                } else if (selected > 10) {
+                    selectedCount.style.color = '#dc3545';
+                } else {
+                    selectedCount.style.color = '#28a745';
+                }
+            }
+
+            // 为每个复选框添加事件监听器
+            checkboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', updateCounter);
+            });
+
+            // 初始更新
+            updateCounter();
+        });
+    </script>
+</body>
+</html>
